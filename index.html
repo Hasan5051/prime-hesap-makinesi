@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Jilet Hesap Makinesi v11 - Işık Hızında Mobil</title>
+    
+    <style>
+        body { 
+            background-color: #0f172a; 
+            font-family: sans-serif; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            /* Mobilde kazara sayfayı aşağı yukarı kaydırıp ekranı titretmeyi engeller */
+            overscroll-behavior: none; 
+        }
+
+        .proje-alani {
+            display: flex;
+            position: relative;
+            align-items: stretch;
+            width: 100%;
+            justify-content: center;
+        }
+
+        /* SOL GEÇMİŞ PANELİ */
+        .gecmis-paneli {
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            border-right: none;
+            width: 0px; 
+            opacity: 0;
+            border-radius: 16px 0 0 16px;
+            transition: all 0.3s ease; 
+            display: flex;
+            flex-direction: column; 
+            overflow: hidden; 
+            padding: 0;
+            color: #38bdf8;
+            box-sizing: border-box;
+        }
+
+        .gecmis-paneli.aktif {
+            width: 200px; 
+            opacity: 1;
+            padding: 20px;
+        }
+
+        .gecmis-ust-alan {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+        }
+
+        .gecmis-baslik {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .cop-kutusu {
+            background: none;
+            border: none;
+            color: #ef4444;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .cop-kutusu:hover { background-color: rgba(239, 68, 68, 0.1); }
+
+        .gecmis-liste-alani {
+            flex-grow: 1;
+            overflow-y: auto; 
+            max-height: 380px; 
+            padding-right: 5px;
+        }
+
+        .gecmis-liste-alani::-webkit-scrollbar {
+            width: 6px;
+        }
+        .gecmis-liste-alani::-webkit-scrollbar-thumb {
+            background-color: #334155;
+            border-radius: 4px;
+        }
+
+        .gecmis-eleman {
+            font-size: 14px;
+            padding: 10px 0;
+            border-bottom: 1px solid #1e293b;
+            text-align: right;
+            opacity: 0.8;
+            word-break: break-all; 
+            flex-shrink: 0; 
+        }
+
+        /* HESAP MAKİNESİ ANA KASASI */
+        .hesap-makinesi {
+            background-color: #1e293b;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            width: 90vw; 
+            max-width: 340px; 
+            position: relative;
+            z-index: 2;
+            box-sizing: border-box;
+        }
+
+        .proje-alani.panel-acik .hesap-makinesi {
+            border-radius: 0 16px 16px 0;
+        }
+
+        .ust-bar {
+            display: flex;
+            justify-content: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .menu-butonu {
+            background: none;
+            border: none;
+            color: #38bdf8;
+            font-size: 26px;
+            cursor: pointer;
+            padding: 0;
+            width: auto;
+            height: auto;
+            transition: transform 0.2s;
+            touch-action: manipulation;
+        }
+        .menu-butonu:hover { background: none; transform: scale(1.1); }
+        .menu-butonu:active { transform: scale(0.9); }
+
+        .ekran-alani {
+            background-color: #0f172a;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #334155;
+            display: flex;
+            flex-direction: column;
+            justify-content: center; 
+            gap: 4px; 
+            height: 75px; 
+            text-align: right;
+            overflow: hidden;
+        }
+
+        .gecmis-islem {
+            color: #38bdf8;
+            font-size: 16px; 
+            opacity: 0.6;
+            height: 20px;
+            font-weight: normal;
+            white-space: nowrap;
+        }
+
+        .ana-ekran {
+            color: #38bdf8; 
+            font-size: 40px; 
+            font-weight: bold;
+            line-height: 1;
+            white-space: nowrap;
+            transition: font-size 0.1s ease;
+        }
+
+        .butonlar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            padding: 16px 10px; 
+            font-size: 18px;
+            font-weight: bold;
+            background-color: #334155;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            user-select: none;
+            /* CRITICAL FIX: Mobildeki o 300ms gecikmesini kaldıran sihirli CSS dokunuşu */
+            touch-action: manipulation; 
+            -webkit-tap-highlight-color: transparent; /* Mobilde basınca çıkan o çirkin mavi gölgeyi siler */
+        }
+
+        button:hover { background-color: #475569; }
+        button:active { transform: scale(0.95); } 
+        
+        .islem { background-color: #10b981; } 
+        .islem:hover { background-color: #34d399; }
+        
+        .temizle {
+            background-color: #ef4444; 
+            transition: background 0.2s;
+        }
+        .temizle:hover { background-color: #f87171; }
+
+        .iki-kolon {
+            grid-column: span 2;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="proje-alani" id="projeAlani">
+        
+        <div class="gecmis-paneli" id="solPanel">
+            <div class="gecmis-ust-alan">
+                <div class="gecmis-baslik">Geçmiş</div>
+                <button class="cop-kutusu" id="temizleHafiza" title="Geçmişi Sıfırla">🗑 Sil</button>
+            </div>
+            <div class="gecmis-liste-alani" id="gecmisListesi"></div> 
+        </div>
+
+        <div class="hesap-makinesi">
+            <div class="ust-bar">
+                <button class="menu-butonu" id="menuButonu">☰</button>
+            </div>
+
+            <div class="ekran-alani">
+                <div class="gecmis-islem" id="gecmis"></div>
+                <div class="ana-ekran" id="ekran">0</div>
+            </div>
+            
+            <div class="butonlar">
+                <button class="temizle iki-kolon" id="temizleButonu">AC</button>
+                <button class="islem">%</button>
+                <button class="islem">/</button>
+                
+                <button class="rakam">7</button>
+                <button class="rakam">8</button>
+                <button class="rakam">9</button>
+                <button class="islem">*</button>
+                
+                <button class="rakam">4</button>
+                <button class="rakam">5</button>
+                <button class="rakam">6</button>
+                <button class="islem">-</button>
+                
+                <button class="rakam">1</button>
+                <button class="rakam">2</button>
+                <button class="rakam">3</button>
+                <button class="islem">+</button>
+                
+                <button id="virgulButonu">,</button>
+                <button class="rakam">0</button>
+                <button class="islem iki-kolon" id="esittirButonu" style="background-color: #10b981;">=</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const ekran = document.getElementById('ekran');
+        const gecmisEkran = document.getElementById('gecmis');
+        const temizleButonu = document.getElementById('temizleButonu');
+        const virgulButonu = document.getElementById('virgulButonu');
+        const esittirButonu = document.getElementById('esittirButonu');
+        const rakamButonlari = document.querySelectorAll('.rakam');
+        const islemButonlari = document.querySelectorAll('.islem');
+        
+        const menuButonu = document.getElementById('menuButonu');
+        const solPanel = document.getElementById('solPanel');
+        const projeAlani = document.getElementById('projeAlani');
+        const gecmisListesi = document.getElementById('gecmisListesi');
+        const temizleHafizaButonu = document.getElementById('temizleHafiza');
+
+        let safGirdi = "0"; 
+        let islemBitti = false;
+
+        let savedHistory = localStorage.getItem('hesapMakinesiGecmisi');
+        let kaydedilmisGecmis = [];
+        if (savedHistory) {
+            try {
+                kaydedilmisGecmis = JSON.parse(savedHistory);
+            } catch(e) {
+                kaydedilmisGecmis = [];
+            }
+        }
+        hafizadanListeyiDoldur();
+
+        // Çift tıklama olayını tamamen kesmek için tıklama olaylarını optimize eden fonksiyon
+        function tiklamaBagla(eleman, callback) {
+            // Hem dokunma (mobil) hem tıklama (PC) için gecikmesiz tetikleme
+            eleman.addEventListener('click', (e) => {
+                e.preventDefault();
+                callback();
+            });
+        }
+
+        tiklamaBagla(menuButonu, () => {
+            solPanel.classList.toggle('aktif');
+            projeAlani.classList.toggle('panel-acik');
+        });
+
+        function formatliGoster(metin) {
+            return metin.replace(/\d+(\.\d+)?/g, (sayi) => {
+                if (sayi.includes('.')) {
+                    let parcalar = sayi.split('.');
+                    parcalar[0] = Number(parcalar[0]).toLocaleString('tr-TR');
+                    return parcalar.join(',');
+                }
+                return Number(sayi).toLocaleString('tr-TR');
+            });
+        }
+
+        function fontuAyarla() {
+            const karakterSayisi = ekran.innerText.length;
+            if (karakterSayisi > 15) { ekran.style.fontSize = "18px"; }
+            else if (karakterSayisi > 10) { ekran.style.fontSize = "24px"; }
+            else if (karakterSayisi > 7) { ekran.style.fontSize = "32px"; }
+            else { ekran.style.fontSize = "40px"; }
+        }
+
+        function butonDurumunuGuncelle() {
+            if (safGirdi === "0" || islemBitti) {
+                temizleButonu.innerText = "AC";
+            } else {
+                temizleButonu.innerText = "⌫"; 
+            }
+        }
+
+        function hafizadanListeyiDoldur() {
+            gecmisListesi.innerHTML = ""; 
+            if(Array.isArray(kaydedilmisGecmis)) {
+                kaydedilmisGecmis.forEach(eleman => {
+                    const kutu = document.createElement('div');
+                    kutu.className = 'gecmis-eleman';
+                    kutu.innerHTML = `${eleman.islem} = <br><strong>${eleman.sonuc}</strong>`;
+                    gecmisListesi.appendChild(kutu);
+                });
+            }
+        }
+
+        // Virgül aksiyonu
+        tiklamaBagla(virgulButonu, () => {
+            if (islemBitti) {
+                safGirdi = "0";
+                islemBitti = false;
+            }
+            const parcalar = safGirdi.split(/[\+\-\*\/%]/);
+            const sonSayi = parcalar[parcalar.length - 1];
+
+            if (!sonSayi.includes('.')) {
+                safGirdi += '.';
+                ekran.innerText = formatliGoster(safGirdi);
+            }
+            fontuAyarla();
+            butonDurumunuGuncelle();
+        });
+
+        // Rakam aksiyonları
+        rakamButonlari.forEach(buton => {
+            tiklamaBagla(buton, () => {
+                const rakam = buton.innerText.trim();
+                if (islemBitti) {
+                    safGirdi = "0";
+                    islemBitti = false;
+                }
+                if (safGirdi === '0') {
+                    safGirdi = rakam;
+                } else {
+                    safGirdi += rakam;
+                }
+                ekran.innerText = formatliGoster(safGirdi);
+                fontuAyarla();
+                butonDurumunuGuncelle();
+            });
+        });
+
+        // İşlem aksiyonları
+        islemButonlari.forEach(buton => {
+            if(buton.id === 'esittirButonu') return;
+            tiklamaBagla(buton, () => {
+                const islemSembolu = buton.innerText.trim();
+                islemBitti = false;
+                safGirdi += islemSembolu;
+                ekran.innerText = formatliGoster(safGirdi);
+                fontuAyarla();
+                butonDurumunuGuncelle();
+            });
+        });
+
+        // Eşittir aksiyonu
+        tiklamaBagla(esittirButonu, () => {
+            try {
+                let hamIslem = formatliGoster(safGirdi);
+                gecmisEkran.innerText = hamIslem + ' =';
+                
+                let islem = safGirdi.replace(/%/g, '/100*');
+                if(islem.endsWith('*')) islem = islem.slice(0, -1);
+                
+                let sonuc = eval(islem);
+                if (sonuc.toString().includes('.') && sonuc.toString().split('.')[1].length > 4) {
+                    sonuc = sonuc.toFixed(4);
+                }
+                
+                let hamSonuc = formatliGoster(sonuc.toString());
+                safGirdi = sonuc.toString();
+                ekran.innerText = hamSonuc;
+                islemBitti = true; 
+
+                kaydedilmisGecmis.unshift({ islem: hamIslem, sonuc: hamSonuc });
+                localStorage.setItem('hesapMakinesiGecmisi', JSON.stringify(kaydedilmisGecmis));
+                
+                hafizadanListeyiDoldur();
+
+            } catch {
+                ekran.innerText = 'Hata!';
+                safGirdi = "0";
+            }
+            fontuAyarla();
+            butonDurumunuGuncelle();
+        });
+
+        tiklamaBagla(temizleButonu, () => {
+            if (temizleButonu.innerText === "AC") {
+                safGirdi = "0";
+                ekran.innerText = "0";
+                gecmisEkran.innerText = "";
+                islemBitti = false;
+            } else {
+                safGirdi = safGirdi.slice(0, -1);
+                if (safGirdi === "" || safGirdi === "-") {
+                    safGirdi = "0";
+                }
+                ekran.innerText = formatliGoster(safGirdi);
+            }
+            fontuAyarla();
+            butonDurumunuGuncelle();
+        });
+
+        tiklamaBagla(temizleHafizaButonu, () => {
+            if(confirm("Tüm geçmiş silinsin mi?")) {
+                kaydedilmisGecmis = [];
+                localStorage.removeItem('hesapMakinesiGecmisi');
+                hafizadanListeyiDoldur();
+            }
+        });
+
+        // Klavye desteği aynen kalıyor
+        document.addEventListener('keydown', (olay) => {
+            const tus = olay.key;
+            if (/[0-9\+\-\*\/\%\.]/.test(tus)) {
+                if (tus === '.' || tus === ',') {
+                    virgulButonu.click();
+                } else {
+                    rakamButonlari.forEach(b => { if (b.innerText === tus) b.click(); });
+                    islemButonlari.forEach(b => { if (b.innerText === tus) b.click(); });
+                }
+            }
+            else if (tus === 'Enter') {
+                olay.preventDefault();
+                esittirButonu.click();
+            }
+            else if (tus === 'Backspace') { temizleButonu.click(); }
+            else if (tus === 'Escape') {
+                if (temizleButonu.innerText !== "AC") temizleButonu.click();
+                temizleButonu.click();
+            }
+        });
+    </script>
+</body>
+</html>
